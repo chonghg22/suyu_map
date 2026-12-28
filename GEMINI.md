@@ -14,7 +14,7 @@ Mammazone is a Flutter-based mobile application designed to provide a nationwide
 ## Project Architecture
 The project follows a feature-driven directory structure:
 
-- **`lib/core/`**: Centralized configurations, constants, router, themes, and global services (e.g., `device_id_service`).
+- **`lib/core/`**: Centralized configurations, constants, router, and themes.
 - **`lib/data/`**: Data layer containing:
   - `models/`: Data classes (e.g., `NursingRoom`, `Favorite`, `Review`).
   - `repositories/`: Abstract and concrete implementations for data fetching and persistence.
