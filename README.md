@@ -30,11 +30,10 @@ lib/
 ├── core/
 │   ├── constants/          # 환경변수, Supabase 테이블/뷰/RPC 상수
 │   ├── router/             # GoRouter 라우트 설정
-│   ├── services/           # 기기 ID 서비스
 │   └── theme/              # Material Design 3 테마 (핑크 #E8609A)
 ├── data/
 │   ├── models/             # 수유실, 리뷰, 즐겨찾기, 신고 모델
-│   └── repositories/       # 즐겨찾기 CRUD
+│   └── repositories/       # 즐겨찾기 저장(휴대폰 안)
 ├── features/
 │   ├─�� map/                # 메인 지도 화면
 │   ├── detail/             # 수유실 상세 화면
@@ -98,6 +97,5 @@ flutter build appbundle --dart-define-from-file=.env
 | `nursing_room` | 수유실 정보 (위치, 주소, 편의시설, 출처 등) |
 | `nursing_room_rating` | 수유실별 평균 평점 집계 뷰 |
 | `review` / `review_photo` | 리뷰 및 리뷰 사진 |
-| `favorite` | 기기 ID 기반 즐겨찾기 |
 | `report` | 정보 수정 신고 |
 | `get_nursing_rooms_nearby()` | 반경 내 수유실 검색 RPC |

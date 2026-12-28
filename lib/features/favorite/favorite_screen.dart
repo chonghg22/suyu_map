@@ -14,6 +14,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
   final _repo = FavoriteRepository();
   List<Map<String, dynamic>> _favorites = [];
   bool _isLoading = true;
+  bool _hasError = false;
 
   @override
   void initState() {
@@ -22,12 +23,16 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
     try {
       final result = await _repo.getFavorites();
       if (mounted) setState(() => _favorites = result);
     } catch (e) {
       debugPrint('즐겨찾기 로드 실패: $e');
+      if (mounted) setState(() => _hasError = true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -46,13 +51,37 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
     }
   }
 
+  Future<void> _openDetail(String nursingRoomId) async {
+    await context.push('/detail/$nursingRoomId');
+    // 상세에서 즐겨찾기를 지웠을 수 있다.
+    if (mounted) await _load();
+  }
+
+  Widget _buildError() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: Colors.grey),
+          const SizedBox(height: 12),
+          const Text('즐겨찾기를 불러오지 못했습니다.',
+              style: TextStyle(color: Colors.grey)),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: _load, child: const Text('다시 시도')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('즐겨찾기')),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _favorites.isEmpty
+          : _hasError
+              ? _buildError()
+              : _favorites.isEmpty
               ? const Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -71,15 +100,11 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                     itemCount: _favorites.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, i) {
-                      final item = _favorites[i];
-                      final nursingRoomId =
-                          item['nursing_room_id']?.toString() ?? '';
-                      final room = item['nursing_room'] as Map<String, dynamic>?;
-                      final name = room?['name'] as String? ?? '이름 없음';
-                      final address =
-                          room?['road_address'] as String? ?? '';
-                      final floorInfo =
-                          room?['floor_info'] as String? ?? '';
+                      final room = _favorites[i];
+                      final nursingRoomId = room['id'].toString();
+                      final name = room['name'] as String? ?? '이름 없음';
+                      final address = room['road_address'] as String? ?? '';
+                      final floorInfo = room['floor_info'] as String? ?? '';
 
                       return ListTile(
                         contentPadding: const EdgeInsets.symmetric(
@@ -109,7 +134,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                           onPressed: () => _remove(nursingRoomId),
                           tooltip: '즐겨찾기 제거',
                         ),
-                        onTap: () => context.push('/detail/$nursingRoomId'),
+                        onTap: () => _openDetail(nursingRoomId),
                       );
                     },
                   ),

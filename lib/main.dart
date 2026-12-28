@@ -7,9 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/constants/app_constants.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'data/repositories/favorite_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await FavoriteRepository.removeUnusedData();
 
   // Initialize AdMob
   await MobileAds.instance.initialize();
