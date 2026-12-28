@@ -47,7 +47,6 @@ class UserLocation extends ChangeNotifier {
   /// 시간 안에 받지 못하면 null.
   Future<Position?> locate() async {
     _enabled = true;
-    _subscribe();
     final generation = _generation;
     try {
       final position = await _fetch();
@@ -56,6 +55,10 @@ class UserLocation extends ChangeNotifier {
       return position;
     } catch (_) {
       return null;
+    } finally {
+      // 첫 요청이 끝난 뒤에 따라간다. 함께 요청하면 시스템의 위치 설정
+      // 대화상자가 두 번 뜰 수 있다.
+      if (generation == _generation) _subscribe();
     }
   }
 
@@ -87,7 +90,7 @@ class UserLocation extends ChangeNotifier {
   }
 
   void _subscribe() {
-    if (_paused) return;
+    if (_paused || _disposed) return;
     _subscription ??= _watch().listen(
       _update,
       // 위치 서비스가 꺼지는 등으로 더 알 수 없으면 옛 값을 버린다.

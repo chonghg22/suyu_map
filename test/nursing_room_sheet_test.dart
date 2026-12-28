@@ -110,6 +110,17 @@ void main() {
     expect(near(location), 0);
   });
 
+  test('첫 요청이 끝나기 전에는 이동 알림을 받지 않는다', () async {
+    final pending = Completer<Position>();
+    final location = create(fetch: () => pending.future);
+    final first = location.locate();
+    expect(updates.hasListener, isFalse);
+
+    pending.complete(next);
+    await first;
+    expect(updates.hasListener, isTrue);
+  });
+
   test('앱이 다시 앞으로 오면 옛 위치를 버리고 새로 받는다', () async {
     final location = create();
     await location.locate();
@@ -160,6 +171,7 @@ void main() {
     expect(fetches, 1);
 
     location.covered = false;
+    await settle();
     expect(updates.hasListener, isTrue);
     expect(fetches, 2);
   });
