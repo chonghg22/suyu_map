@@ -7,6 +7,9 @@ import '../../core/constants/supabase_constants.dart';
 class FavoriteRepository {
   static const _key = 'favorite_room_ids';
 
+  // ID를 조회 주소에 넣으므로 한 번에 묻는 개수를 제한한다.
+  static const _chunkSize = 100;
+
   /// 이전 판이 저장했고 지금은 쓰지 않는 값을 지운다.
   static Future<void> removeUnusedData() async {
     final prefs = await SharedPreferences.getInstance();
@@ -15,7 +18,12 @@ class FavoriteRepository {
 
   Future<List<String>> _ids() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getStringList(_key) ?? [];
+    try {
+      return prefs.getStringList(_key) ?? [];
+    } catch (_) {
+      // 저장값의 형식이 다르면 빈 목록으로 본다. 다음 저장 때 덮어쓴다.
+      return [];
+    }
   }
 
   Future<void> _save(List<String> ids) async {
@@ -44,13 +52,17 @@ class FavoriteRepository {
     final ids = await _ids();
     if (ids.isEmpty) return [];
 
-    final result = await Supabase.instance.client
-        .schema(SupabaseConstants.schema)
-        .from(SupabaseConstants.nursingRoomTable)
-        .select('id, name, road_address, floor_info')
-        .inFilter('id', ids);
-
-    final rooms = {for (final room in result) room['id'].toString(): room};
+    final rooms = <String, Map<String, dynamic>>{};
+    for (var start = 0; start < ids.length; start += _chunkSize) {
+      final result = await Supabase.instance.client
+          .schema(SupabaseConstants.schema)
+          .from(SupabaseConstants.nursingRoomTable)
+          .select('id, name, road_address, floor_info')
+          .inFilter('id', ids.skip(start).take(_chunkSize).toList());
+      for (final room in result) {
+        rooms[room['id'].toString()] = room;
+      }
+    }
     return [
       for (final id in ids)
         if (rooms[id] != null) rooms[id]!,

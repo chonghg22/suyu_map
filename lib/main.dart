@@ -12,7 +12,12 @@ import 'data/repositories/favorite_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await FavoriteRepository.removeUnusedData();
+  try {
+    await FavoriteRepository.removeUnusedData();
+  } catch (e) {
+    // 정리에 실패해도 앱은 시작한다.
+    debugPrint('저장값 정리 실패: $e');
+  }
 
   // Initialize AdMob
   await MobileAds.instance.initialize();

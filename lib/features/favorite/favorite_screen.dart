@@ -39,7 +39,22 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
   }
 
   Future<void> _remove(String nursingRoomId) async {
-    await _repo.removeFavorite(nursingRoomId);
+    try {
+      await _repo.removeFavorite(nursingRoomId);
+    } catch (e) {
+      debugPrint('즐겨찾기 제거 실패: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('즐겨찾기에서 제거하지 못했습니다.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+      }
+      return;
+    }
     await _load();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

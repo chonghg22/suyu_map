@@ -25,6 +25,16 @@ void main() {
     expect(await FavoriteRepository().getFavorites(), isEmpty);
   });
 
+  test('저장값이 깨졌으면 빈 목록으로 보고 다시 저장할 수 있다', () async {
+    SharedPreferences.setMockInitialValues({'favorite_room_ids': 'broken'});
+    final repo = FavoriteRepository();
+
+    expect(await repo.isFavorite('1'), isFalse);
+    expect(await repo.getFavorites(), isEmpty);
+    await repo.addFavorite('1');
+    expect(await repo.isFavorite('1'), isTrue);
+  });
+
   test('더 쓰지 않는 저장값만 지운다', () async {
     SharedPreferences.setMockInitialValues({
       'device_id': 'old',

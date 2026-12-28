@@ -85,9 +85,27 @@ void main() {
       tester.getTopLeft(find.text('수유실 2')).dy,
       lessThan(tester.getTopLeft(find.text('수유실 1')).dy),
     );
-    // 서버에는 수유실 표만 묻는다.
+    // 서버에는 수유실 표에서 저장한 ID만 묻는다.
     expect(requests.map((r) => r.url.path), ['/rest/v1/nursing_room']);
+    expect(requests.single.url.queryParameters['id'], 'in.("2","99","1")');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('100개씩 나눠 조회하고 순서를 지킨다', (tester) async {
+    await open(tester, ['1', for (var i = 0; i < 200; i++) '${1000 + i}', '2']);
+
+    expect(
+      [
+        for (final r in requests)
+          r.url.queryParameters['id']!.split(',').length,
+      ],
+      [100, 100, 2],
+    );
+    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(
+      tester.getTopLeft(find.text('수유실 1')).dy,
+      lessThan(tester.getTopLeft(find.text('수유실 2')).dy),
+    );
   });
 
   testWidgets('상세에서 지우고 돌아오면 목록이 갱신된다', (tester) async {
