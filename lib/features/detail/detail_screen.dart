@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/supabase_constants.dart';
 import '../../data/repositories/favorite_repository.dart';
+import 'map_launcher.dart';
 
 class DetailScreen extends StatefulWidget {
   final String id;
@@ -106,9 +106,7 @@ class _DetailScreenState extends State<DetailScreen> {
     final webUri = Uri.parse(
       'https://map.naver.com/v5/search/$encodedName',
     );
-    if (!await launchUrl(appUri, mode: LaunchMode.externalApplication)) {
-      await launchUrl(webUri, mode: LaunchMode.externalApplication);
-    }
+    await _openMap(appUri, webUri);
   }
 
   Future<void> _launchKakaoMap(double lat, double lng, String name) async {
@@ -117,9 +115,16 @@ class _DetailScreenState extends State<DetailScreen> {
     final webUri = Uri.parse(
       'https://map.kakao.com/link/map/$encodedName,$lat,$lng',
     );
-    if (!await launchUrl(appUri, mode: LaunchMode.externalApplication)) {
-      await launchUrl(webUri, mode: LaunchMode.externalApplication);
-    }
+    await _openMap(appUri, webUri);
+  }
+
+  Future<void> _openMap(Uri appUri, Uri webUri) async {
+    if (await openMapWithFallback(appUri, webUri) || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('지도를 열 수 없습니다. 지도 앱이나 웹 브라우저를 확인해 주세요.'),
+      ),
+    );
   }
 
   String _sourceLabel(String? source) {
@@ -233,7 +238,10 @@ class _DetailScreenState extends State<DetailScreen> {
     final reviewCount = (room['review_count'] as num?)?.toInt() ?? 0;
     final strollerRental = room['stroller_rental'] == true;
     final hasKidsZone = room['has_kids_zone'] == true;
-    final hasDisabledToilet = room['has_disabled_toilet'] == true;
+    // 칸 이름과 달리 원본 데이터의 '가족 화장실 보유 여부' 값이다.
+    final hasFamilyToilet = room['has_disabled_toilet'] == true;
+    // PUBLIC_2022 자료에는 편의시설 값이 없어 false를 '없음'으로 볼 수 없다.
+    final hasAmenityInfo = source != 'PUBLIC_2022';
     final lat = (room['lat'] as num?)?.toDouble() ?? 0.0;
     final lng = (room['lng'] as num?)?.toDouble() ?? 0.0;
 
@@ -323,13 +331,19 @@ class _DetailScreenState extends State<DetailScreen> {
                         fontSize: 15, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
 
-                Wrap(
-                  children: [
-                    _buildBadge('유모차 대여', strollerRental),
-                    _buildBadge('키즈존', hasKidsZone),
-                    _buildBadge('장애인화장실', hasDisabledToilet),
-                  ],
-                ),
+                if (hasAmenityInfo)
+                  Wrap(
+                    children: [
+                      _buildBadge('유모차 대여', strollerRental),
+                      _buildBadge('키즈존', hasKidsZone),
+                      _buildBadge('가족화장실', hasFamilyToilet),
+                    ],
+                  )
+                else
+                  Text(
+                    '편의시설 정보 없음',
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                  ),
               ],
             ),
           ),

@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/constants/supabase_constants.dart';
+import 'nursing_room_sheet.dart';
+import 'user_location.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -21,6 +23,8 @@ class _MapScreenState extends State<MapScreen> {
   bool _isInitialLoading = true;
   bool _isMarkersLoading = false;
   NLatLng? _currentPosition;
+  // 사용자의 실제 위치. 모르거나 거부했으면 null이다.
+  final _userLocation = UserLocation();
   Timer? _debounce;
 
   @override
@@ -32,6 +36,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _userLocation.dispose();
     super.dispose();
   }
 
@@ -54,9 +59,11 @@ class _MapScreenState extends State<MapScreen> {
         if (permission == LocationPermission.denied) return null;
       }
       if (permission == LocationPermission.deniedForever) return null;
-      return await Geolocator.getCurrentPosition(
+      final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
+      if (mounted) _userLocation.follow(position);
+      return position;
     } catch (_) {
       return null;
     }
@@ -109,7 +116,6 @@ class _MapScreenState extends State<MapScreen> {
         final name = room['name'] as String? ?? '';
         final address = room['road_address'] as String? ?? '';
         final floorInfo = room['floor_info'] as String? ?? '';
-        final distanceM = (room['distance_m'] as num?)?.toDouble() ?? 0.0;
         final avgTotal = (room['avg_total'] as num?)?.toDouble() ?? 0.0;
         final reviewCount = (room['review_count'] as num?)?.toInt() ?? 0;
 
@@ -125,7 +131,7 @@ class _MapScreenState extends State<MapScreen> {
             name: name,
             address: address,
             floorInfo: floorInfo,
-            distanceM: distanceM,
+            distanceM: _userLocation.distanceTo(roomLat, roomLng),
             avgTotal: avgTotal,
             reviewCount: reviewCount,
           );
@@ -145,91 +151,26 @@ class _MapScreenState extends State<MapScreen> {
     required String name,
     required String address,
     required String floorInfo,
-    required double distanceM,
+    required double? distanceM,
     required double avgTotal,
     required int reviewCount,
   }) {
-    final distanceText = distanceM >= 1000
-        ? '${(distanceM / 1000).toStringAsFixed(1)}km'
-        : '${distanceM.toInt()}m';
-
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              name,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            if (address.isNotEmpty)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      floorInfo.isNotEmpty ? '$address $floorInfo' : address,
-                      style: const TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                  ),
-                ],
-              ),
-            if (distanceM > 0) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(Icons.directions_walk, size: 16, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Text(
-                    distanceText,
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                  if (reviewCount > 0) ...[
-                    const SizedBox(width: 12),
-                    const Icon(Icons.star, size: 16, color: Colors.amber),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${avgTotal.toStringAsFixed(1)} ($reviewCount)',
-                      style: const TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.push('/detail/$id');
-                },
-                icon: const Icon(Icons.info_outline, size: 18),
-                label: const Text('상세보기'),
-              ),
-            ),
-          ],
-        ),
+      builder: (ctx) => NursingRoomSheet(
+        name: name,
+        address: address,
+        floorInfo: floorInfo,
+        distanceM: distanceM,
+        avgTotal: avgTotal,
+        reviewCount: reviewCount,
+        onDetail: () {
+          Navigator.pop(ctx);
+          context.push('/detail/$id');
+        },
       ),
     );
   }
