@@ -22,6 +22,8 @@ class _MapScreenState extends State<MapScreen> {
   NaverMapController? _mapController;
   bool _isInitialLoading = true;
   bool _isMarkersLoading = false;
+  // 사용자가 지도를 직접 움직였으면 늦게 온 위치로 옮기지 않는다.
+  bool _userMovedMap = false;
   NLatLng? _currentPosition;
   // 사용자의 실제 위치. 모르거나 거부했으면 null이다.
   final _userLocation = UserLocation();
@@ -47,7 +49,13 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _initLocation() async {
-    final position = await _fetchCurrentPosition();
+    final position = await _requestPermission()
+        ? await openingPosition(
+            _userLocation.locate(),
+            mapMoved: () => !mounted || _userMovedMap,
+            onLate: _showPosition,
+          )
+        : null;
     if (!mounted) return;
     setState(() {
       _currentPosition = position != null
@@ -57,28 +65,32 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  Future<Position?> _fetchCurrentPosition() async {
+  Future<bool> _requestPermission() async {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return null;
+        if (permission == LocationPermission.denied) return false;
       }
-      if (permission == LocationPermission.deniedForever) return null;
-      if (!mounted) return null;
-      // 시간 안에 받지 못하면 null이고 기본 위치로 지도를 연다.
-      return await _userLocation.locate();
+      return permission != LocationPermission.deniedForever && mounted;
     } catch (_) {
-      return null;
+      return false;
     }
   }
 
   Future<void> _moveToCurrentLocation() async {
-    final position = await _fetchCurrentPosition();
-    if (!mounted || position == null || _mapController == null) return;
+    _userMovedMap = false;
+    if (!await _requestPermission()) return;
+    final position = await _userLocation.locate();
+    if (!mounted || position == null || _userMovedMap) return;
+    await _showPosition(position);
+  }
 
+  Future<void> _showPosition(Position position) async {
+    if (!mounted) return;
     final latlng = NLatLng(position.latitude, position.longitude);
     setState(() => _currentPosition = latlng);
+    if (_mapController == null) return;
     await _mapController!.updateCamera(
       NCameraUpdate.scrollAndZoomTo(target: latlng, zoom: 15),
     );
@@ -192,6 +204,11 @@ class _MapScreenState extends State<MapScreen> {
                   _currentPosition!.latitude,
                   _currentPosition!.longitude,
                 );
+              },
+              onCameraChange: (reason, _) {
+                if (reason != NCameraUpdateReason.developer) {
+                  _userMovedMap = true;
+                }
               },
               onCameraIdle: _onCameraIdle,
             ),

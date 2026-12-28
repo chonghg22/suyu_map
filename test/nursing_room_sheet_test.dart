@@ -19,6 +19,21 @@ Position _at(double lat, double lng, {double accuracy = 1}) => Position(
   speedAccuracy: 0,
 );
 
+class _FakeGeolocator extends GeolocatorPlatform {
+  LocationSettings? settings;
+
+  @override
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async => _at(37.5665, 126.9780);
+
+  @override
+  Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
+    settings = locationSettings;
+    return const Stream.empty();
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   required double? distanceM,
@@ -44,20 +59,20 @@ Future<void> _pump(
 void main() {
   late StreamController<Position> updates;
   late Position next;
-  late int fetches;
+  late int requests;
 
   setUp(() {
     updates = StreamController<Position>.broadcast();
     next = _at(37.5665, 126.9780);
-    fetches = 0;
+    requests = 0;
   });
 
-  UserLocation create({Future<Position> Function()? fetch}) {
+  UserLocation create({Future<Position> Function()? request}) {
     final location = UserLocation(
-      fetch:
-          fetch ??
+      request:
+          request ??
           () async {
-            fetches++;
+            requests++;
             return next;
           },
       watch: () => updates.stream,
@@ -99,10 +114,8 @@ void main() {
     expect(near(location), isNotNull);
   });
 
-  test('시간 안에 못 받으면 null이고, 나중에 오는 위치는 쓴다', () async {
-    final location = create(
-      fetch: () async => throw TimeoutException('', UserLocation.timeLimit),
-    );
+  test('위치를 못 받았어도 나중에 오는 이동 알림은 쓴다', () async {
+    final location = create(request: () async => throw TimeoutException('gps'));
     expect(await location.locate(), isNull);
 
     updates.add(_at(37.5675, 126.9780));
@@ -112,7 +125,7 @@ void main() {
 
   test('첫 요청이 끝나기 전에는 이동 알림을 받지 않는다', () async {
     final pending = Completer<Position>();
-    final location = create(fetch: () => pending.future);
+    final location = create(request: () => pending.future);
     final first = location.locate();
     expect(updates.hasListener, isFalse);
 
@@ -121,46 +134,19 @@ void main() {
     expect(updates.hasListener, isTrue);
   });
 
-  test('앱이 다시 앞으로 오면 옛 위치를 버리고 새로 받는다', () async {
+  test('앱이나 화면에서 돌아와도 창이 뜰 수 있는 요청은 하지 않는다', () async {
     final location = create();
     await location.locate();
 
     location.hidden = true;
     expect(near(location), isNull);
     expect(updates.hasListener, isFalse);
-
-    // 가만히 있어 이동 알림이 없어도 새로 받은 위치로 거리가 돌아온다.
     location.hidden = false;
+    // 옛 위치는 쓰지 않고, 새 알림이 오면 거리가 돌아온다.
     expect(near(location), isNull);
+    updates.add(next);
     await settle();
     expect(near(location), closeTo(111, 2));
-    expect(fetches, 2);
-  });
-
-  test('뒤로 가기 전에 요청한 위치는 늦게 와도 쓰지 않는다', () async {
-    final requests = <Completer<Position>>[];
-    final location = create(
-      fetch: () {
-        requests.add(Completer<Position>());
-        return requests.last.future;
-      },
-    );
-    final first = location.locate();
-    location.hidden = true;
-    location.hidden = false;
-
-    requests.first.complete(_at(37.5665, 126.9780));
-    await first;
-    expect(near(location), isNull);
-
-    requests.last.complete(_at(37.5675, 126.9780));
-    await settle();
-    expect(near(location), 0);
-  });
-
-  test('위에 다른 화면이 있는 동안에는 위치를 받지 않는다', () async {
-    final location = create();
-    await location.locate();
 
     location.covered = true;
     expect(updates.hasListener, isFalse);
@@ -168,12 +154,125 @@ void main() {
     location.hidden = true;
     location.hidden = false;
     expect(updates.hasListener, isFalse);
-    expect(fetches, 1);
-
     location.covered = false;
-    await settle();
     expect(updates.hasListener, isTrue);
-    expect(fetches, 2);
+    expect(requests, 1);
+  });
+
+  for (final refusal in <Object>[
+    const LocationServiceDisabledException(),
+    const PermissionDeniedException('denied'),
+  ]) {
+    test('거절하면($refusal) 버튼을 누르기 전까지 다시 받지 않는다', () async {
+      var asked = 0;
+      final location = create(
+        request: () async {
+          if (++asked == 1) throw refusal;
+          return next;
+        },
+      );
+      expect(await location.locate(), isNull);
+      expect(updates.hasListener, isFalse);
+
+      location.hidden = true;
+      location.hidden = false;
+      location.covered = true;
+      location.covered = false;
+      await settle();
+      expect(asked, 1);
+      expect(updates.hasListener, isFalse);
+
+      // 내 위치 버튼.
+      expect(await location.locate(), next);
+      expect(asked, 2);
+      expect(updates.hasListener, isTrue);
+    });
+  }
+
+  test('요청이 끝나기 전에 또 불러도 창은 한 번만 뜬다', () async {
+    final pending = Completer<Position>();
+    var asked = 0;
+    final location = create(
+      request: () {
+        asked++;
+        return pending.future;
+      },
+    );
+    final first = location.locate();
+    final second = location.locate();
+    pending.complete(next);
+
+    expect(await first, next);
+    expect(await second, next);
+    expect(asked, 1);
+  });
+
+  test('뒤로 가기 전에 요청한 위치는 늦게 와도 쓰지 않는다', () async {
+    final pending = Completer<Position>();
+    final location = create(request: () => pending.future);
+    final first = location.locate();
+    location.hidden = true;
+    location.hidden = false;
+
+    pending.complete(next);
+    await first;
+    expect(near(location), isNull);
+  });
+
+  test('돌아왔을 때 위치를 쓸 수 없으면 옛 거리를 숨긴다', () async {
+    final location = create();
+    await location.locate();
+    location.covered = true;
+    location.covered = false;
+
+    updates.addError(const LocationServiceDisabledException());
+    await settle();
+    expect(near(location), isNull);
+  });
+
+  for (final moved in [false, true]) {
+    testWidgets('늦게 온 위치: 거리에는 쓰고, 지도를 ${moved ? '옮겼으면 두고' : '안 옮겼으면 옮긴'}다', (
+      tester,
+    ) async {
+      final pending = Completer<Position>();
+      final location = create(request: () => pending.future);
+      final late = <Position>[];
+      var opened = false;
+      Position? first;
+      openingPosition(
+        location.locate(),
+        mapMoved: () => moved,
+        onLate: late.add,
+      ).then((position) {
+        opened = true;
+        first = position;
+      });
+
+      await tester.pump(const Duration(seconds: 9));
+      expect(opened, isFalse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(opened, isTrue);
+      expect(first, isNull);
+
+      pending.complete(next);
+      await tester.pump();
+      expect(near(location), closeTo(111, 2));
+      expect(late, moved ? isEmpty : [next]);
+    });
+  }
+
+  test('따라가기는 설정 창이 없는 LocationManager를 쓴다', () async {
+    final platform = _FakeGeolocator();
+    GeolocatorPlatform.instance = platform;
+    final location = UserLocation();
+    addTearDown(location.dispose);
+    await location.locate();
+
+    expect(platform.settings, isA<AndroidSettings>());
+    expect(
+      (platform.settings! as AndroidSettings).forceLocationManager,
+      isTrue,
+    );
   });
 
   testWidgets('마커를 누르면 사용자 위치에서 잰 거리가 보이고, 위치에 따라 바뀐다', (tester) async {
