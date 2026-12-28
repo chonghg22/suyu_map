@@ -82,8 +82,8 @@ class _DetailScreenState extends State<DetailScreen> {
       } else {
         await _favoriteRepo.addFavorite(widget.id);
       }
-      setState(() => _isFavorite = !_isFavorite);
       if (mounted) {
+        setState(() => _isFavorite = !_isFavorite);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_isFavorite ? '즐겨찾기에 추가했습니다.' : '즐겨찾기에서 제거했습니다.'),
@@ -103,8 +103,10 @@ class _DetailScreenState extends State<DetailScreen> {
     final appUri = Uri.parse(
       'nmap://place?lat=$lat&lng=$lng&name=$encodedName&appname=kr.co.chonghg22.suyumap',
     );
+    // 이름 검색은 장소를 못 찾을 수 있어 좌표에 핀을 놓는다.
     final webUri = Uri.parse(
-      'https://map.naver.com/v5/search/$encodedName',
+      'https://m.map.naver.com/map.naver?lat=$lat&lng=$lng'
+      '&pinType=site&pinId=&dlevel=11&title=$encodedName',
     );
     await _openMap(appUri, webUri);
   }
@@ -120,7 +122,9 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Future<void> _openMap(Uri appUri, Uri webUri) async {
     if (await openMapWithFallback(appUri, webUri) || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    // 연달아 눌러도 안내가 쌓이지 않게 앞의 것을 지운다.
+    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+    messenger.showSnackBar(
       const SnackBar(
         content: Text('지도를 열 수 없습니다. 지도 앱이나 웹 브라우저를 확인해 주세요.'),
       ),
@@ -236,12 +240,17 @@ class _DetailScreenState extends State<DetailScreen> {
     final source = room['source'] as String?;
     final avgTotal = (room['avg_total'] as num?)?.toDouble() ?? 0.0;
     final reviewCount = (room['review_count'] as num?)?.toInt() ?? 0;
-    final strollerRental = room['stroller_rental'] == true;
-    final hasKidsZone = room['has_kids_zone'] == true;
-    // 칸 이름과 달리 원본 데이터의 '가족 화장실 보유 여부' 값이다.
-    final hasFamilyToilet = room['has_disabled_toilet'] == true;
-    // PUBLIC_2022 자료에는 편의시설 값이 없어 false를 '없음'으로 볼 수 없다.
-    final hasAmenityInfo = source != 'PUBLIC_2022';
+    // 값을 아는 출처는 CULTURE_2023뿐이다. 다른 출처의 false는 '없음'이 아니다.
+    final amenities = <(String, bool)>[
+      if (source == 'CULTURE_2023')
+        for (final (label, value) in [
+          ('유모차 대여', room['stroller_rental']),
+          ('키즈존', room['has_kids_zone']),
+          // 칸 이름과 달리 원본 데이터의 '가족 화장실 보유 여부' 값이다.
+          ('가족화장실', room['has_disabled_toilet']),
+        ])
+          if (value is bool) (label, value),
+    ];
     final lat = (room['lat'] as num?)?.toDouble() ?? 0.0;
     final lng = (room['lng'] as num?)?.toDouble() ?? 0.0;
 
@@ -331,12 +340,11 @@ class _DetailScreenState extends State<DetailScreen> {
                         fontSize: 15, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
 
-                if (hasAmenityInfo)
+                if (amenities.isNotEmpty)
                   Wrap(
                     children: [
-                      _buildBadge('유모차 대여', strollerRental),
-                      _buildBadge('키즈존', hasKidsZone),
-                      _buildBadge('가족화장실', hasFamilyToilet),
+                      for (final (label, value) in amenities)
+                        _buildBadge(label, value),
                     ],
                   )
                 else

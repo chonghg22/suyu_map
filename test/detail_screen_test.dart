@@ -30,7 +30,7 @@ class _FakeLauncher extends UrlLauncherPlatform {
   }
 }
 
-Map<String, dynamic> _room(String source) => {
+Map<String, dynamic> _room(String? source) => {
   'id': '1',
   'name': '수유실',
   'lat': 37.5,
@@ -43,7 +43,8 @@ Map<String, dynamic> _room(String source) => {
 };
 
 void main() {
-  var source = 'CULTURE_2023';
+  String? source = 'CULTURE_2023';
+  var allNull = false;
   late _FakeLauncher launcher;
 
   setUpAll(() async {
@@ -59,7 +60,13 @@ void main() {
       ),
       httpClient: MockClient((request) async {
         final path = request.url.path;
-        final body = path.endsWith('/nursing_room') ? [_room(source)] : [];
+        final room = _room(source);
+        if (allNull) {
+          room['stroller_rental'] = null;
+          room['has_kids_zone'] = null;
+          room['has_disabled_toilet'] = null;
+        }
+        final body = path.endsWith('/nursing_room') ? [room] : [];
         return http.Response.bytes(
           utf8.encode(jsonEncode(body)),
           200,
@@ -71,11 +78,12 @@ void main() {
   });
 
   setUp(() {
+    allNull = false;
     launcher = _FakeLauncher();
     UrlLauncherPlatform.instance = launcher;
   });
 
-  Future<void> open(WidgetTester tester, String roomSource) async {
+  Future<void> open(WidgetTester tester, String? roomSource) async {
     source = roomSource;
     await tester.pumpWidget(const MaterialApp(home: DetailScreen(id: '1')));
     await tester.pumpAndSettle();
@@ -90,15 +98,49 @@ void main() {
     expect(find.text('편의시설 정보 없음'), findsNothing);
   });
 
-  testWidgets('공공데이터는 X 대신 정보 없음을 보인다', (tester) async {
-    await open(tester, 'PUBLIC_2022');
+  for (final other in ['PUBLIC_2022', null, '', 'NEW_2027', 'USER']) {
+    testWidgets('출처가 $other이면 X 대신 정보 없음을 보인다', (tester) async {
+      await open(tester, other);
+      expect(find.text('편의시설 정보 없음'), findsOneWidget);
+      expect(find.byIcon(Icons.cancel), findsNothing);
+      expect(find.text('가족화장실'), findsNothing);
+    });
+  }
+
+  testWidgets('문화 자료라도 값이 없으면 정보 없음을 보인다', (tester) async {
+    allNull = true;
+    await open(tester, 'CULTURE_2023');
     expect(find.text('편의시설 정보 없음'), findsOneWidget);
     expect(find.byIcon(Icons.cancel), findsNothing);
-    expect(find.text('가족화장실'), findsNothing);
+  });
+
+  testWidgets('지도 안내는 연달아 눌러도 쌓이지 않는다', (tester) async {
+    launcher.canOpen = (_) => false;
+    await open(tester, 'CULTURE_2023');
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('네이버 지도'));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    // 표시 시간이 지난 뒤에 다음 안내가 이어 나오지 않는다.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('네이버 웹 지도에는 좌표를 넣는다', (tester) async {
+    launcher.canOpen = (url) => url.startsWith('https');
+    await open(tester, 'CULTURE_2023');
+    await tester.tap(find.text('네이버 지도'));
+    await tester.pumpAndSettle();
+    final query = Uri.parse(launcher.launched.last).queryParameters;
+    expect(query['lat'], '37.5');
+    expect(query['lng'], '127.0');
+    expect(query['title'], '수유실');
   });
 
   for (final (button, appScheme, webHost) in [
-    ('네이버 지도', 'nmap://place?', 'https://map.naver.com/'),
+    ('네이버 지도', 'nmap://place?', 'https://m.map.naver.com/'),
     ('카카오맵', 'kakaomap://look?', 'https://map.kakao.com/'),
   ]) {
     testWidgets('$button: 앱이 있으면 앱만 연다', (tester) async {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'user_location.dart';
+
 /// 지도에서 마커를 눌렀을 때 아래에 뜨는 창.
 class NursingRoomSheet extends StatelessWidget {
   final String name;
@@ -22,6 +24,29 @@ class NursingRoomSheet extends StatelessWidget {
     required this.reviewCount,
     required this.onDetail,
   });
+
+  /// 마커를 눌렀을 때 띄우는 창. 사용자 위치가 바뀌면 거리도 바뀐다.
+  static Widget forRoom({
+    required Map<String, dynamic> room,
+    required UserLocation userLocation,
+    required VoidCallback onDetail,
+  }) {
+    final lat = (room['lat'] as num).toDouble();
+    final lng = (room['lng'] as num).toDouble();
+
+    return ListenableBuilder(
+      listenable: userLocation,
+      builder: (context, _) => NursingRoomSheet(
+        name: room['name'] as String? ?? '',
+        address: room['road_address'] as String? ?? '',
+        floorInfo: room['floor_info'] as String? ?? '',
+        distanceM: userLocation.distanceTo(lat, lng),
+        avgTotal: (room['avg_total'] as num?)?.toDouble() ?? 0.0,
+        reviewCount: (room['review_count'] as num?)?.toInt() ?? 0,
+        onDetail: onDetail,
+      ),
+    );
+  }
 
   static String formatDistance(double meters) => meters >= 1000
       ? '${(meters / 1000).toStringAsFixed(1)}km'

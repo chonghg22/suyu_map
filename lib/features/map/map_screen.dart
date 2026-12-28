@@ -26,16 +26,22 @@ class _MapScreenState extends State<MapScreen> {
   // 사용자의 실제 위치. 모르거나 거부했으면 null이다.
   final _userLocation = UserLocation();
   Timer? _debounce;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _userLocation.hidden = true,
+      onShow: () => _userLocation.hidden = false,
+    );
     _initLocation();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _lifecycle.dispose();
     _userLocation.dispose();
     super.dispose();
   }
@@ -59,11 +65,9 @@ class _MapScreenState extends State<MapScreen> {
         if (permission == LocationPermission.denied) return null;
       }
       if (permission == LocationPermission.deniedForever) return null;
-      final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
-      if (mounted) _userLocation.follow(position);
-      return position;
+      if (!mounted) return null;
+      // 시간 안에 받지 못하면 null이고 기본 위치로 지도를 연다.
+      return await _userLocation.locate();
     } catch (_) {
       return null;
     }
@@ -71,7 +75,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _moveToCurrentLocation() async {
     final position = await _fetchCurrentPosition();
-    if (position == null || _mapController == null) return;
+    if (!mounted || position == null || _mapController == null) return;
 
     final latlng = NLatLng(position.latitude, position.longitude);
     setState(() => _currentPosition = latlng);
@@ -93,7 +97,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _loadNearbyNursingRooms(double lat, double lng) async {
-    if (_mapController == null) return;
+    if (!mounted || _mapController == null) return;
     setState(() => _isMarkersLoading = true);
     try {
       final response = await Supabase.instance.client
@@ -113,12 +117,6 @@ class _MapScreenState extends State<MapScreen> {
         final roomLng = (room['lng'] as num?)?.toDouble() ?? 0.0;
         if (roomLat == 0.0 && roomLng == 0.0) continue;
 
-        final name = room['name'] as String? ?? '';
-        final address = room['road_address'] as String? ?? '';
-        final floorInfo = room['floor_info'] as String? ?? '';
-        final avgTotal = (room['avg_total'] as num?)?.toDouble() ?? 0.0;
-        final reviewCount = (room['review_count'] as num?)?.toInt() ?? 0;
-
         final roomId = room['id'].toString();
         final marker = NMarker(
           id: roomId,
@@ -126,15 +124,7 @@ class _MapScreenState extends State<MapScreen> {
         );
 
         marker.setOnTapListener((_) {
-          _showBottomSheet(
-            id: roomId,
-            name: name,
-            address: address,
-            floorInfo: floorInfo,
-            distanceM: _userLocation.distanceTo(roomLat, roomLng),
-            avgTotal: avgTotal,
-            reviewCount: reviewCount,
-          );
+          _showBottomSheet(room as Map<String, dynamic>);
         });
 
         await _mapController!.addOverlay(marker);
@@ -146,33 +136,28 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  void _showBottomSheet({
-    required String id,
-    required String name,
-    required String address,
-    required String floorInfo,
-    required double? distanceM,
-    required double avgTotal,
-    required int reviewCount,
-  }) {
+  void _showBottomSheet(Map<String, dynamic> room) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => NursingRoomSheet(
-        name: name,
-        address: address,
-        floorInfo: floorInfo,
-        distanceM: distanceM,
-        avgTotal: avgTotal,
-        reviewCount: reviewCount,
+      builder: (ctx) => NursingRoomSheet.forRoom(
+        room: room,
+        userLocation: _userLocation,
         onDetail: () {
           Navigator.pop(ctx);
-          context.push('/detail/$id');
+          _openDetail(room['id'].toString());
         },
       ),
     );
+  }
+
+  Future<void> _openDetail(String id) async {
+    // 상세를 보는 동안에는 위치를 받지 않는다.
+    _userLocation.covered = true;
+    await context.push('/detail/$id');
+    if (mounted) _userLocation.covered = false;
   }
 
   @override
