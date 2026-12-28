@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/constants/supabase_constants.dart';
+import 'nursing_room_sheet.dart';
+import 'user_location.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -20,23 +22,40 @@ class _MapScreenState extends State<MapScreen> {
   NaverMapController? _mapController;
   bool _isInitialLoading = true;
   bool _isMarkersLoading = false;
+  // 사용자가 지도를 직접 움직였으면 늦게 온 위치로 옮기지 않는다.
+  bool _userMovedMap = false;
   NLatLng? _currentPosition;
+  // 사용자의 실제 위치. 모르거나 거부했으면 null이다.
+  final _userLocation = UserLocation();
   Timer? _debounce;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _userLocation.hidden = true,
+      onShow: () => _userLocation.hidden = false,
+    );
     _initLocation();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _lifecycle.dispose();
+    _userLocation.dispose();
     super.dispose();
   }
 
   Future<void> _initLocation() async {
-    final position = await _fetchCurrentPosition();
+    final position = await _requestPermission()
+        ? await openingPosition(
+            _userLocation.locate(),
+            mapMoved: () => !mounted || _userMovedMap,
+            onLate: _showPosition,
+          )
+        : null;
     if (!mounted) return;
     setState(() {
       _currentPosition = position != null
@@ -46,28 +65,32 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  Future<Position?> _fetchCurrentPosition() async {
+  Future<bool> _requestPermission() async {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return null;
+        if (permission == LocationPermission.denied) return false;
       }
-      if (permission == LocationPermission.deniedForever) return null;
-      return await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
+      return permission != LocationPermission.deniedForever && mounted;
     } catch (_) {
-      return null;
+      return false;
     }
   }
 
   Future<void> _moveToCurrentLocation() async {
-    final position = await _fetchCurrentPosition();
-    if (position == null || _mapController == null) return;
+    _userMovedMap = false;
+    if (!await _requestPermission()) return;
+    final position = await _userLocation.locate();
+    if (!mounted || position == null || _userMovedMap) return;
+    await _showPosition(position);
+  }
 
+  Future<void> _showPosition(Position position) async {
+    if (!mounted) return;
     final latlng = NLatLng(position.latitude, position.longitude);
     setState(() => _currentPosition = latlng);
+    if (_mapController == null) return;
     await _mapController!.updateCamera(
       NCameraUpdate.scrollAndZoomTo(target: latlng, zoom: 15),
     );
@@ -86,7 +109,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _loadNearbyNursingRooms(double lat, double lng) async {
-    if (_mapController == null) return;
+    if (!mounted || _mapController == null) return;
     setState(() => _isMarkersLoading = true);
     try {
       final response = await Supabase.instance.client
@@ -106,13 +129,6 @@ class _MapScreenState extends State<MapScreen> {
         final roomLng = (room['lng'] as num?)?.toDouble() ?? 0.0;
         if (roomLat == 0.0 && roomLng == 0.0) continue;
 
-        final name = room['name'] as String? ?? '';
-        final address = room['road_address'] as String? ?? '';
-        final floorInfo = room['floor_info'] as String? ?? '';
-        final distanceM = (room['distance_m'] as num?)?.toDouble() ?? 0.0;
-        final avgTotal = (room['avg_total'] as num?)?.toDouble() ?? 0.0;
-        final reviewCount = (room['review_count'] as num?)?.toInt() ?? 0;
-
         final roomId = room['id'].toString();
         final marker = NMarker(
           id: roomId,
@@ -120,15 +136,7 @@ class _MapScreenState extends State<MapScreen> {
         );
 
         marker.setOnTapListener((_) {
-          _showBottomSheet(
-            id: roomId,
-            name: name,
-            address: address,
-            floorInfo: floorInfo,
-            distanceM: distanceM,
-            avgTotal: avgTotal,
-            reviewCount: reviewCount,
-          );
+          _showBottomSheet(room as Map<String, dynamic>);
         });
 
         await _mapController!.addOverlay(marker);
@@ -140,98 +148,28 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  void _showBottomSheet({
-    required String id,
-    required String name,
-    required String address,
-    required String floorInfo,
-    required double distanceM,
-    required double avgTotal,
-    required int reviewCount,
-  }) {
-    final distanceText = distanceM >= 1000
-        ? '${(distanceM / 1000).toStringAsFixed(1)}km'
-        : '${distanceM.toInt()}m';
-
+  void _showBottomSheet(Map<String, dynamic> room) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              name,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            if (address.isNotEmpty)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      floorInfo.isNotEmpty ? '$address $floorInfo' : address,
-                      style: const TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                  ),
-                ],
-              ),
-            if (distanceM > 0) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(Icons.directions_walk, size: 16, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Text(
-                    distanceText,
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                  if (reviewCount > 0) ...[
-                    const SizedBox(width: 12),
-                    const Icon(Icons.star, size: 16, color: Colors.amber),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${avgTotal.toStringAsFixed(1)} ($reviewCount)',
-                      style: const TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.push('/detail/$id');
-                },
-                icon: const Icon(Icons.info_outline, size: 18),
-                label: const Text('상세보기'),
-              ),
-            ),
-          ],
-        ),
+      builder: (ctx) => NursingRoomSheet.forRoom(
+        room: room,
+        userLocation: _userLocation,
+        onDetail: () {
+          Navigator.pop(ctx);
+          _openDetail(room['id'].toString());
+        },
       ),
     );
+  }
+
+  Future<void> _openDetail(String id) async {
+    // 상세를 보는 동안에는 위치를 받지 않는다.
+    _userLocation.covered = true;
+    await context.push('/detail/$id');
+    if (mounted) _userLocation.covered = false;
   }
 
   @override
@@ -266,6 +204,11 @@ class _MapScreenState extends State<MapScreen> {
                   _currentPosition!.latitude,
                   _currentPosition!.longitude,
                 );
+              },
+              onCameraChange: (reason, _) {
+                if (reason != NCameraUpdateReason.developer) {
+                  _userMovedMap = true;
+                }
               },
               onCameraIdle: _onCameraIdle,
             ),

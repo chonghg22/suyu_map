@@ -6,9 +6,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/constants/app_constants.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'data/repositories/favorite_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await FavoriteRepository.removeUnusedData();
+  } catch (e) {
+    // 정리에 실패해도 앱은 시작한다.
+    debugPrint('저장값 정리 실패: $e');
+  }
 
   // Initialize Supabase
   await Supabase.initialize(
