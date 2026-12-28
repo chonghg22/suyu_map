@@ -9,7 +9,6 @@ class SupabaseConstants {
   static const String usersTable = 'users';
   static const String reviewTable = 'review';
   static const String reviewPhotoTable = 'review_photo';
-  static const String favoriteTable = 'favorite';
   static const String reportTable = 'report';
 
   // View names

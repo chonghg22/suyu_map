@@ -42,7 +42,8 @@ class _DetailScreenState extends State<DetailScreen> {
             .select()
             .eq('nursing_room_id', widget.id)
             .maybeSingle(),
-        _favoriteRepo.isFavorite(widget.id),
+        // 즐겨찾기 확인이 실패해도 상세는 보여 준다.
+        _favoriteRepo.isFavorite(widget.id).catchError((_) => false),
       ]);
 
       final room = results[0] as Map<String, dynamic>?;
@@ -93,6 +94,18 @@ class _DetailScreenState extends State<DetailScreen> {
       }
     } catch (e) {
       debugPrint('즐겨찾기 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(_isFavorite
+                  ? '즐겨찾기에서 제거하지 못했습니다.'
+                  : '즐겨찾기에 추가하지 못했습니다.'),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      }
     } finally {
       if (mounted) setState(() => _isFavoriteLoading = false);
     }
