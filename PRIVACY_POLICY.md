@@ -68,4 +68,4 @@
 *   **이메일:** [chonghg22@gmail.com](mailto:chonghg22@gmail.com)
 
 ---
-**시행 일자:** 출시일에 맞춰 확정
+**시행 일자:** 2026년 12월 28일
