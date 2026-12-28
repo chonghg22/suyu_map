@@ -19,7 +19,6 @@
 | 지도 | Naver Map SDK (`flutter_naver_map`) |
 | 상태 관리 | Riverpod |
 | 라우팅 | GoRouter |
-| 광고 | Google AdMob (`google_mobile_ads`) |
 | 위치 | Geolocator, Permission Handler |
 
 ## 프로젝트 구조
@@ -40,7 +39,7 @@ lib/
 │   ├── favorite/           # 즐겨찾기 목록
 │   └── mypage/             # 마이페이지
 └── shared/
-    └── widgets/            # 하단 탭바, 광고 배너
+    └── widgets/            # 하단 탭바
 ```
 
 ## 개발 환경
@@ -71,7 +70,6 @@ cp .env.example .env
 SUPABASE_URL=your_supabase_url
 SUPABASE_ANON_KEY=your_supabase_anon_key
 NAVER_MAP_CLIENT_ID=your_naver_map_client_id
-ADMOB_BANNER_ID=your_admob_banner_id
 ```
 
 ### 2. Android 설정
@@ -80,7 +78,6 @@ ADMOB_BANNER_ID=your_admob_banner_id
 
 ```properties
 naver.map.client.id=your_naver_map_client_id
-admob.app.id=your_admob_app_id
 ```
 
 릴리스 빌드 시 `android/key.properties`에 서명 키를 설정합니다:

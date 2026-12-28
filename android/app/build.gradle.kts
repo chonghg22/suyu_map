@@ -45,7 +45,6 @@ android {
         }
         manifestPlaceholders += mapOf(
             "naverMapClientId" to (localProps.getProperty("naver.map.client.id") ?: ""),
-            "admobAppId" to (localProps.getProperty("admob.app.id") ?: ""),
         )
     }
 

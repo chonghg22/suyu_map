@@ -16,7 +16,8 @@ void main() {
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.title, '맘마존');
-    expect(find.text('마이페이지 준비 중입니다.'), findsOneWidget);
+    expect(find.text('개인정보처리방침'), findsOneWidget);
+    expect(find.text('문의하기'), findsOneWidget);
     for (final label in ['지도', '즐겨찾기', '마이페이지']) {
       expect(find.widgetWithText(NavigationBar, label), findsOneWidget);
     }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/constants/app_constants.dart';
@@ -18,9 +17,6 @@ Future<void> main() async {
     // 정리에 실패해도 앱은 시작한다.
     debugPrint('저장값 정리 실패: $e');
   }
-
-  // Initialize AdMob
-  await MobileAds.instance.initialize();
 
   // Initialize Supabase
   await Supabase.initialize(
