@@ -44,6 +44,18 @@ lib/
     └── widgets/            # 하단 탭바, 광고 배너
 ```
 
+## 개발 환경
+
+| 도구 | 버전 |
+|------|------|
+| Flutter | 3.50.1 (Dart 3.14) |
+| JDK | 17 이상 |
+| Android SDK | compileSdk / targetSdk 36, minSdk 24 |
+| NDK | 28.2.13676358 (Flutter 기본값) |
+| Gradle / AGP / Kotlin | 9.5.0 / 9.2.1 / 2.4.20 (저장소 설정) |
+
+AGP는 9.2.1에 맞춰 두었습니다. 9.3.1은 JDK 17에서 릴리스 빌드의 lint 단계가 실패합니다. 빌드할 때 나오는 "AGP 9.2.1 지원 종료 예정" 경고는 이 때문입니다.
+
 ## 환경 설정
 
 ### 1. 환경변수 파일 생성
@@ -81,14 +93,24 @@ keyAlias=your_key_alias
 storeFile=your_keystore_file.jks
 ```
 
+`storeFile`은 `android/app/` 기준 경로입니다.
+
 ### 3. 실행
 
 ```bash
+# 패키지 설치 (pubspec.lock 그대로)
+flutter pub get --enforce-lockfile
+
+# 검사와 시험
+flutter analyze --no-fatal-infos
+flutter test
+
 # 개발 실행
 flutter run --dart-define-from-file=.env
 
 # 릴리스 빌드
 flutter build appbundle --dart-define-from-file=.env
+flutter build apk --dart-define-from-file=.env
 ```
 
 ## Supabase 스키마
