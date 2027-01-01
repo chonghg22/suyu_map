@@ -8,7 +8,7 @@ Mammazone is a Flutter-based mobile application designed to provide a nationwide
 - **Map SDK:** [Naver Map SDK](https://github.com/note11g/flutter_naver_map) (`flutter_naver_map`)
 - **State Management:** [Riverpod](https://riverpod.dev/) (`flutter_riverpod`, `riverpod_generator`)
 - **Routing:** [Go Router](https://pub.dev/packages/go_router)
-- **Location & Permissions:** `geolocator`, `permission_handler`
+- **Location & Permissions:** `geolocator`
 - **Other Utils:** `cached_network_image`, `intl`, `url_launcher`, `flutter_dotenv`
 
 ## Project Architecture
