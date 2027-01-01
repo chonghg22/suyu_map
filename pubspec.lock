@@ -436,10 +436,10 @@ packages:
     dependency: transitive
     description:
       name: geolocator_apple
-      sha256: dbdd8789d5aaf14cf69f74d4925ad1336b4433a6efdf2fce91e8955dc921bf22
+      sha256: "747c46f878b502c1d794f3766d3ad66483699bd45acc1fff2fc5bcc90fad7868"
       url: "https://pub.dev"
     source: hosted
-    version: "2.3.13"
+    version: "2.5.0"
   geolocator_platform_interface:
     dependency: transitive
     description:
@@ -1271,4 +1271,4 @@ packages:
     version: "2.1.0"
 sdks:
   dart: ">=3.13.0-0 <4.0.0"
-  flutter: ">=3.38.4"
+  flutter: ">=3.44.0"

@@ -270,102 +270,107 @@ class _DetailScreenState extends State<DetailScreen> {
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 시설명 + 출처 뱃지
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    if (source != null && source.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: _sourceColor(source).withOpacity(0.1),
-                          border: Border.all(
-                              color: _sourceColor(source).withOpacity(0.5)),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _sourceLabel(source),
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: _sourceColor(source),
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-
-                if (floorInfo.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(floorInfo,
-                      style: TextStyle(
-                          fontSize: 14, color: Colors.grey.shade600)),
-                ],
-
-                if (reviewCount > 0) ...[
-                  const SizedBox(height: 10),
+          child: SafeArea(
+            // 가로로 돌렸을 때 카메라 자리에 글이 가려지지 않게 한다.
+            top: false,
+            bottom: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 시설명 + 출처 뱃지
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.star, size: 18, color: Colors.amber),
-                      const SizedBox(width: 4),
-                      Text(avgTotal.toStringAsFixed(1),
+                      Expanded(
+                        child: Text(
+                          name,
                           style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold)),
-                      const SizedBox(width: 4),
-                      Text('($reviewCount개 리뷰)',
-                          style: TextStyle(
-                              fontSize: 13, color: Colors.grey.shade500)),
+                              fontSize: 22, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      if (source != null && source.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _sourceColor(source).withOpacity(0.1),
+                            border: Border.all(
+                                color: _sourceColor(source).withOpacity(0.5)),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            _sourceLabel(source),
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: _sourceColor(source),
+                                fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                ],
 
-                const Divider(height: 28),
+                  if (floorInfo.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(floorInfo,
+                        style: TextStyle(
+                            fontSize: 14, color: Colors.grey.shade600)),
+                  ],
 
-                if (address.isNotEmpty)
+                  if (reviewCount > 0) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(Icons.star, size: 18, color: Colors.amber),
+                        const SizedBox(width: 4),
+                        Text(avgTotal.toStringAsFixed(1),
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 4),
+                        Text('($reviewCount개 리뷰)',
+                            style: TextStyle(
+                                fontSize: 13, color: Colors.grey.shade500)),
+                      ],
+                    ),
+                  ],
+
+                  const Divider(height: 28),
+
+                  if (address.isNotEmpty)
+                    _buildInfoRow(
+                        Icons.location_on_outlined, '도로명 주소', address),
+
                   _buildInfoRow(
-                      Icons.location_on_outlined, '도로명 주소', address),
-
-                _buildInfoRow(
-                  Icons.access_time,
-                  '운영시간',
-                  operatingHours?.isNotEmpty == true
-                      ? operatingHours!
-                      : '운영시간 정보 없음',
-                ),
-
-                const SizedBox(height: 16),
-                const Text('편의시설',
-                    style: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 10),
-
-                if (amenities.isNotEmpty)
-                  Wrap(
-                    children: [
-                      for (final (label, value) in amenities)
-                        _buildBadge(label, value),
-                    ],
-                  )
-                else
-                  Text(
-                    '편의시설 정보 없음',
-                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                    Icons.access_time,
+                    '운영시간',
+                    operatingHours?.isNotEmpty == true
+                        ? operatingHours!
+                        : '운영시간 정보 없음',
                   ),
-              ],
+
+                  const SizedBox(height: 16),
+                  const Text('편의시설',
+                      style: TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
+
+                  if (amenities.isNotEmpty)
+                    Wrap(
+                      children: [
+                        for (final (label, value) in amenities)
+                          _buildBadge(label, value),
+                      ],
+                    )
+                  else
+                    Text(
+                      '편의시설 정보 없음',
+                      style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
