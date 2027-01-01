@@ -114,6 +114,15 @@ void main() {
     expect(find.byIcon(Icons.cancel), findsNothing);
   });
 
+  testWidgets('준비 중인 버튼은 없고 즐겨찾기와 길찾기 버튼만 있다', (tester) async {
+    await open(tester, 'CULTURE_2023');
+    expect(find.text('리뷰 작성'), findsNothing);
+    expect(find.text('정보 수정 제안'), findsNothing);
+    expect(find.text('즐겨찾기 추가'), findsOneWidget);
+    expect(find.text('네이버 지도'), findsOneWidget);
+    expect(find.text('카카오맵'), findsOneWidget);
+  });
+
   testWidgets('지도 안내는 연달아 눌러도 쌓이지 않는다', (tester) async {
     launcher.canOpen = (_) => false;
     await open(tester, 'CULTURE_2023');

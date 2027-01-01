@@ -382,44 +382,24 @@ class _DetailScreenState extends State<DetailScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _isFavoriteLoading ? null : _toggleFavorite,
-                        icon: _isFavoriteLoading
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2),
-                              )
-                            : Icon(
-                                _isFavorite
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color: _isFavorite ? Colors.pink : null,
-                              ),
-                        label:
-                            Text(_isFavorite ? '즐겨찾기 제거' : '즐겨찾기 추가'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('리뷰 작성 기능은 준비 중입니다.'),
-                              duration: Duration(seconds: 1),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.rate_review_outlined),
-                        label: const Text('리뷰 작성'),
-                      ),
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isFavoriteLoading ? null : _toggleFavorite,
+                    icon: _isFavoriteLoading
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            _isFavorite
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                            color: _isFavorite ? Colors.pink : null,
+                          ),
+                    label: Text(_isFavorite ? '즐겨찾기 제거' : '즐겨찾기 추가'),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 // 길안내 버튼
@@ -443,23 +423,6 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                     ],
                   ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('정보 수정 제안 기능은 준비 중입니다.'),
-                          duration: Duration(seconds: 1),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.edit_note, size: 18),
-                    label: const Text('정보 수정 제안',
-                        style: TextStyle(fontSize: 13)),
-                  ),
-                ),
               ],
             ),
           ),
