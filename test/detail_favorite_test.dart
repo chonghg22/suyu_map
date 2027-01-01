@@ -65,6 +65,9 @@ void main() {
     await tester.tap(find.text('즐겨찾기 추가'));
     await tester.pumpAndSettle();
     expect(await saved(), ['1']);
+    // 아래 안내가 사라진 뒤에 다시 누른다.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('즐겨찾기 제거'));
     await tester.pumpAndSettle();

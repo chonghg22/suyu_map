@@ -56,7 +56,8 @@ class NursingRoomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final distance = distanceM;
 
-    return Padding(
+    // 가로로 돌린 휴대폰처럼 높이가 낮으면 넘치지 않고 밀어서 본다.
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,

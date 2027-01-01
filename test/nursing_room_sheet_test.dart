@@ -231,7 +231,38 @@ void main() {
   });
 
   for (final moved in [false, true]) {
-    testWidgets('늦게 온 위치: 거리에는 쓰고, 지도를 ${moved ? '옮겼으면 두고' : '안 옮겼으면 옮긴'}다', (
+    testWidgets('높이가 낮아도 넘치지 않고 상세보기를 누를 수 있다', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              height: 150,
+              child: NursingRoomSheet(
+                name: '수유실',
+                address: '주소',
+                floorInfo: '',
+                distanceM: 150,
+                avgTotal: 4.5,
+                reviewCount: 1,
+                onDetail: () => tapped = true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.text('상세보기'));
+    await tester.tap(find.text('상세보기'));
+
+    expect(tapped, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('늦게 온 위치: 거리에는 쓰고, 지도를 ${moved ? '옮겼으면 두고' : '안 옮겼으면 옮긴'}다', (
       tester,
     ) async {
       final pending = Completer<Position>();

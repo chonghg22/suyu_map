@@ -151,6 +151,8 @@ class _MapScreenState extends State<MapScreen> {
   void _showBottomSheet(Map<String, dynamic> room) {
     showModalBottomSheet(
       context: context,
+      // 낮은 화면에서도 내용이 다 보이게 필요한 만큼 높아진다.
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),

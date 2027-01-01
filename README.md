@@ -109,6 +109,21 @@ flutter build appbundle --dart-define-from-file=.env
 flutter build apk --dart-define-from-file=.env
 ```
 
+## iOS 빌드
+
+- iOS 15.0 이상, iPhone과 iPad를 지원합니다. 번들 ID는 `kr.co.chonghg22.suyumap`입니다.
+- 플러그인은 Swift Package Manager로 받으므로 CocoaPods가 필요 없습니다.
+- 네이버 클라우드 콘솔의 지도 Application에 iOS 번들 ID를 등록해야 지도가 표시됩니다.
+- `BYPASS_PERMISSION_LOCATION_ALWAYS=1`은 쓰지 않는 "항상 허용" 위치 권한 코드를 빼는 값입니다.
+
+```bash
+# 시뮬레이터 실행
+BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter run --dart-define-from-file=.env
+
+# 서명 없는 릴리스 빌드
+BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios --release --no-codesign --dart-define-from-file=.env
+```
+
 ## Supabase 스키마
 
 | 테이블/뷰 | 설명 |
