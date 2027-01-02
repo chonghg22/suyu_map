@@ -13,7 +13,4 @@ class SupabaseConstants {
 
   // View names
   static const String nursingRoomRatingView = 'nursing_room_rating';
-
-  // RPC functions
-  static const String getNursingRoomsNearbyRpc = 'get_nursing_rooms_nearby';
 }

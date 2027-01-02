@@ -5,9 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/constants/supabase_constants.dart';
+import '../../data/repositories/nursing_room_repository.dart';
 import 'nursing_room_sheet.dart';
 import 'user_location.dart';
 
@@ -28,6 +27,8 @@ class _MapScreenState extends State<MapScreen> {
   // 사용자의 실제 위치. 모르거나 거부했으면 null이다.
   final _userLocation = UserLocation();
   Timer? _debounce;
+  // 마커는 가장 최근에 요청한 곳 것만 그린다.
+  int _markerRequest = 0;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -110,33 +111,27 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _loadNearbyNursingRooms(double lat, double lng) async {
     if (!mounted || _mapController == null) return;
+    final request = ++_markerRequest;
+    bool outdated() => !mounted || request != _markerRequest;
     setState(() => _isMarkersLoading = true);
     try {
-      final response = await Supabase.instance.client
-          .schema(SupabaseConstants.schema)
-          .rpc(SupabaseConstants.getNursingRoomsNearbyRpc, params: {
-        'user_lat': lat,
-        'user_lng': lng,
-        'radius_m': 2000,
-      });
+      // 좌표는 서버로 보내지 않는다. 받아 둔 목록에서 고른다.
+      final rooms = await NursingRoomRepository.instance.nearby(lat, lng);
 
-      if (_mapController == null || !mounted) return;
+      if (_mapController == null || outdated()) return;
       await _mapController!.clearOverlays();
 
-      final rooms = response as List<dynamic>;
       for (final room in rooms) {
+        if (outdated()) return;
         final roomLat = (room['lat'] as num?)?.toDouble() ?? 0.0;
         final roomLng = (room['lng'] as num?)?.toDouble() ?? 0.0;
         if (roomLat == 0.0 && roomLng == 0.0) continue;
 
         final roomId = room['id'].toString();
-        final marker = NMarker(
-          id: roomId,
-          position: NLatLng(roomLat, roomLng),
-        );
+        final marker = NMarker(id: roomId, position: NLatLng(roomLat, roomLng));
 
         marker.setOnTapListener((_) {
-          _showBottomSheet(room as Map<String, dynamic>);
+          _showBottomSheet(room);
         });
 
         await _mapController!.addOverlay(marker);
@@ -144,7 +139,7 @@ class _MapScreenState extends State<MapScreen> {
     } catch (e) {
       debugPrint('수유실 로드 실패: $e');
     } finally {
-      if (mounted) setState(() => _isMarkersLoading = false);
+      if (!outdated()) setState(() => _isMarkersLoading = false);
     }
   }
 

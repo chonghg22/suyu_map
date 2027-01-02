@@ -5,6 +5,7 @@
 ## 주요 기능
 
 - **수유실 지도** - 네이버 지도 기반으로 현재 위치 주변 수유실을 마커로 표시
+  - 수유실 목록을 받아 두고 휴대폰 안에서 반경 2km를 찾는다. 위치 좌표는 서버로 보내지 않는다
 - **수유실 상세 정보** - 주소, 층 정보, 운영 시간, 편의시설(유모차 대여, 키즈존, 가족화장실) 확인
 - **즐겨찾기** - 자주 방문하는 수유실을 기기별로 저장/관리
 - **길안내** - 네이버 지도, 카카오맵 앱 연동 길안내
@@ -132,4 +133,4 @@ BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios --release --no-codesign --
 | `nursing_room_rating` | 수유실별 평균 평점 집계 뷰 |
 | `review` / `review_photo` | 리뷰 및 리뷰 사진 |
 | `report` | 정보 수정 신고 |
-| `get_nursing_rooms_nearby()` | 반경 내 수유실 검색 RPC |
+| `get_nursing_rooms_nearby()` | 반경 내 수유실 검색 RPC. 1.0.3 이하만 쓴다 |

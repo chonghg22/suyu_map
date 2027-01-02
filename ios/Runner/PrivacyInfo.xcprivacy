@@ -6,22 +6,9 @@
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
+	<!-- 앱 코드는 위치 좌표를 기기 밖으로 보내지 않는다. 지도 SDK는 자체 파일로 따로 알린다. -->
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array>
-		<!-- 주변 수유실 검색에 현재 위치 좌표를 서버로 보낸다. 서버 접속 기록에 남을 수 있다. -->
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypePreciseLocation</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-			</array>
-		</dict>
-	</array>
+	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array/>
 </dict>
